@@ -297,6 +297,15 @@ describe('tool-terminal foreground API', () => {
     expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }], isError: false })).toBeUndefined()
     expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: [undefined as never], isError: false })).toBeUndefined()
     expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: [{ type: 'text', text: 'ok' }], isError: false })).toEqual({ card: 'terminal', output: 'ok' })
+    const meta = (viewport: string, sessionStatus: { kind: 'exited' | 'running'; exitCode?: number | null; signal?: string | null }) => ({ viewport, waitReason: 'timeout', sessionStatus, truncated: false })
+    const exited = (exitCode: number | null, signal: string | null) => ({ kind: 'exited' as const, exitCode, signal })
+    const enveloped = [{ type: 'text' as const, text: 'enveloped' }]
+    expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: enveloped, isError: false, meta: meta('out', exited(1, null)) })).toEqual({ card: 'terminal', output: 'out', exitCode: 1 })
+    expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: enveloped, isError: false, meta: meta('out', exited(null, 'SIGTERM')) })).toEqual({ card: 'terminal', output: 'out', signal: 'SIGTERM' })
+    expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: enveloped, isError: false, meta: meta('out', exited(0, null)) })).toEqual({ card: 'terminal', output: 'out', exitCode: 0 })
+    expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: enveloped, isError: false, meta: meta('out', { kind: 'running' }) })).toEqual({ card: 'terminal', output: 'out' })
+    expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: enveloped, isError: false, meta: meta('', exited(1, null)) })).toEqual({ card: 'terminal', output: '(no new output)', exitCode: 1 })
+    expect(definition?.presentResult?.({ sessionId: 'pty-1', text: 'x' }, { content: [{ type: 'text', text: 'raw' }], isError: false, meta: { viewport: 42 } })).toEqual({ card: 'terminal', output: 'raw' })
 
     expect(ctx.tools.get('terminal_open')?.presentCall?.({ type: 'stub' })).toMatchObject({ card: 'generic', title: 'Open terminal stub' })
     expect(ctx.tools.get('terminal_open')?.presentCall?.({ type: 'stub', name: 'main' })).toMatchObject({ card: 'generic', title: 'Open terminal main' })

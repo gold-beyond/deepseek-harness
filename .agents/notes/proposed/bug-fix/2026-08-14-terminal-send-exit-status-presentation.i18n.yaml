@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/bug-fix/2026-08-14-terminal-send-exit-status-presentation.md
+2026-08-14-terminal-send-exit-status-presentation.md: 1a399502eb27364539ba0f3c71117e2b0b1d70a6
+2026-08-14-terminal-send-exit-status-presentation.zh.md: b2ba7d5262edd7368e3702c67f1227dd50c78f95

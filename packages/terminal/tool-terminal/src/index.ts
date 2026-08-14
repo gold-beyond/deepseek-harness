@@ -12,8 +12,9 @@ import { TerminalSessionId } from '@deepseek-ai/dsh-terminal'
 import type { TerminalSendResult, TerminalSessionId as TerminalSessionIdType, TerminalSignal } from '@deepseek-ai/dsh-terminal'
 import type {} from '@deepseek-ai/dsh-jobs'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
+import type { TerminalResultView, ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { boundTerminalText, renderList, renderRead, renderSend, renderSendRead, renderSpawn } from './render.ts'
+import type { RenderedSessionStatus } from './render.ts'
 
 declare module '@deepseek-ai/dsh-jobs' {
   interface JobKindMap {
@@ -288,8 +289,24 @@ export function apply(ctx: Context, config: Config = {}): void {
     },
     presentResult(args, result) {
       if ((args as Partial<SendArgs>).run_in_background === true || result.isError) return undefined
-      const raw = rawContentText(result.content)
-      return raw === undefined ? undefined : { card: 'terminal', output: raw }
+      // The presentationMeta projection carries the structured outcome. Render
+      // the viewport and exit status from it so the UI pill does not re-parse
+      // the [wait:]/[session:] envelope out of the model-facing text.
+      const meta = result.meta as
+        { viewport?: unknown; sessionStatus?: RenderedSessionStatus | undefined } | undefined
+      if (meta === undefined || typeof meta.viewport !== 'string') {
+        // Without the declared projector payload (nested composite transport),
+        // keep the raw content projection.
+        const raw = rawContentText(result.content)
+        return raw === undefined ? undefined : { card: 'terminal', output: raw }
+      }
+      const view: TerminalResultView = { card: 'terminal', output: meta.viewport || '(no new output)' }
+      const status = meta.sessionStatus
+      if (status !== undefined && status.kind === 'exited') {
+        if (status.exitCode !== null) view.exitCode = status.exitCode
+        if (status.signal !== null) view.signal = status.signal
+      }
+      return view
     },
   }))
 

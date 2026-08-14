@@ -2,17 +2,17 @@
 
 import { TextRetainer } from '@deepseek-ai/dsh-output-retention'
 
-interface RenderedSessionStatusRunning {
+export interface RenderedSessionStatusRunning {
   kind: 'running'
 }
 
-interface RenderedSessionStatusExited {
+export interface RenderedSessionStatusExited {
   kind: 'exited'
   exitCode: number | null
   signal: string | null
 }
 
-type RenderedSessionStatus = RenderedSessionStatusRunning | RenderedSessionStatusExited
+export type RenderedSessionStatus = RenderedSessionStatusRunning | RenderedSessionStatusExited
 
 interface RenderedSessionSnapshot {
   sessionId: string
